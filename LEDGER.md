@@ -6,6 +6,21 @@
 **Numbers single source of truth:** figures are defined ONCE in `content.json`
 (`NUM` block) and rendered from there everywhere — stat strip, cards, briefs.
 
+## v2 fix (3 Dec, user order "Perbaiki brief 300px + terlalu simple")
+
+- Briefs re-laid out: 2 wide columns at 18px bold (was 3 columns at 12px),
+  region labels inline as a red "REGION · " prefix on each group's first
+  brief. Same 37 briefs, same headlines, same tags — now readable at 300px
+  (verified by eyeball at 300px, both columns).
+- Featured summaries shortened to one line each (same facts and numbers, fewer
+  words): tanker "Tanker hit a mine leaving the strait, burned."; Kyiv "Four
+  die at a Kyiv mall, six at Kharkiv station."; Nepal "Authority names 3,292
+  Nepali and 623 foreigners."; Epstein "House 419–4, Senate unanimous; now
+  goes to Trump."; Spain "Feijoo and Abascal set up a team; 134 + 52 = 186.";
+  Bitcoin "Bitcoin near $52,000, down 14% after NSA warning." The full
+  story detail in the tables below is unchanged.
+- No numbers changed anywhere in v2; reconciliation notes below still apply.
+
 ## Featured (6)
 
 | # | Region | Story | Figures | Source | Tag |

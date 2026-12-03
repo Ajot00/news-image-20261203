@@ -541,18 +541,19 @@ function sceneBitcoin(x: number, y: number, w: number, h: number): void {
   circle(cx, cy, r, [232, 163, 61]);
   ring(cx, cy, r, 3, [192, 127, 31]);
   drawTextCentered(cx, cy + Math.round(h * 0.14), "B", "B", 26, [255, 255, 255]);
-  // Down arrow — the day's direction.
+  // Down arrow — the day's direction. Kept in the lower half of the scene
+  // so it never collides with the REPORTED chip at the top right.
   const ax = x + w * 0.88;
-  line(ax, y + h * 0.18, ax, y + h * 0.42, RED);
+  line(ax, y + h * 0.56, ax, y + h * 0.8, RED);
   polyFill(
     [
-      [ax - 6, y + h * 0.38],
-      [ax + 6, y + h * 0.38],
-      [ax, y + h * 0.52],
+      [ax - 6, y + h * 0.76],
+      [ax + 6, y + h * 0.76],
+      [ax, y + h * 0.88],
     ],
     RED,
   );
-  drawText(ax - 14, y + h * 0.72, "-14%", "B", 12, RED);
+  drawTextCentered(ax, y + h * 0.97, "-14%", "B", 12, RED);
 }
 const SCENES: Record<string, (x: number, y: number, w: number, h: number) => void> = {
   tanker: sceneTanker,
@@ -645,82 +646,75 @@ function main(): void {
   drawTextCentered(512, 54, content.masthead, "B", 58, INK);
   drawTextCentered(
     512,
-    76,
+    72,
     `${content.dateline}  —  ${content.subline}`,
     "B",
     13,
     INK,
   );
-  hline(MX, 84, CW, INK, 2);
-  hline(MX, 88, CW, INK, 1);
+  hline(MX, 80, CW, INK, 2);
+  hline(MX, 84, CW, INK, 1);
 
   // ---- stat strip
   for (let i = 0; i < 3; i++) {
     const s = content.stats[i];
     const cx = COLS_X[i] + COL_W / 2;
-    drawTextCentered(cx, 136, s.n, "B", 46, INK);
-    const labelLines = wrapWords(wordsOf(s.label, "B", 13, INK), COL_W);
-    let ly = 156;
-    for (const ln of labelLines) {
-      let lw = 0;
-      for (let k = 0; k < ln.length; k++) lw += ln[k].w + (k > 0 ? textWidth(" ", "B", 13) : 0);
-      let px = cx - lw / 2;
-      for (let k = 0; k < ln.length; k++) {
-        drawText(px, ly, ln[k].t, "B", 13, INK);
-        px += ln[k].w + (k + 1 < ln.length ? textWidth(" ", "B", 13) : 0);
-      }
-      ly += 14;
-    }
-    if (i < 2) vline(COLS_X[i] + COL_W + 4, 100, 60, FAINT, 1);
+    drawTextCentered(cx, 128, s.n, "B", 46, INK);
+    // Labels are one line each (verified in content.json).
+    drawTextCentered(cx, 146, s.label, "B", 12, INK);
+    if (i < 2) vline(COLS_X[i] + COL_W + 4, 100, 48, FAINT, 1);
   }
+  hline(MX, 154, CW, RED, 1);
 
   // ---- map + timeline band
-  drawText(MX, 184, content.mapHeading, "B", 13, RED);
-  drawText(576, 184, content.timelineHeading, "B", 13, RED);
-  // Dot-matrix map: x 24..560 (lon -180..180), y 192..292 (lat 84..-56).
+  drawText(MX, 172, "01 — " + content.mapHeading, "B", 13, RED);
+  drawText(576, 172, "02 — " + content.timelineHeading, "B", 13, RED);
+  // Map panel: pale tint + ink border so the map reads as a panel.
+  fillRect(20, 180, 548, 82, [238, 240, 232]);
+  hline(20, 180, 548, INK, 1);
+  hline(20, 261, 548, INK, 1);
+  vline(20, 180, 82, INK, 1);
+  vline(567, 180, 82, INK, 1);
+  // Dot-matrix map: x 24..560 (lon -180..180), y 188..258 (lat 84..-56).
   for (let r = 0; r < MAP_ROWS.length; r++) {
     for (const [c0, c1] of MAP_ROWS[r]) {
       for (let c = c0; c <= c1; c++) {
-        fillRect(MX + Math.round(c * 8.93) + 1, 192 + r * 5 + 1, 6, 3, FAINT);
+        fillRect(MX + Math.round(c * 8.93) + 1, 184 + Math.round(r * 3.5) + 1, 5, 2, FAINT);
       }
     }
   }
-  // Pins: red dot + number beside it.
-  const pinSide: Record<number, "L" | "R" | "A"> = {
-    1: "L",
-    2: "R",
-    3: "R",
-    4: "R",
-    5: "R",
-    6: "R",
-    7: "A",
-    8: "R",
-  };
+  // Pins: red disc with the white number inside it.
   for (const p of content.pins) {
     const px = MX + ((p.lon + 180) / 360) * 536;
-    const py = 192 + ((84 - p.lat) / 140) * 100;
-    circle(px, py, 5, RED);
-    ring(px, py, 6, 1, [255, 255, 255]);
-    const side = pinSide[p.n];
+    const py = 184 + ((84 - p.lat) / 140) * 70;
+    circle(px, py, 6, RED);
     const num = String(p.n);
-    if (side === "L") drawText(px - 14, py + 4, num, "B", 10, RED);
-    else if (side === "A") drawText(px - 3, py - 9, num, "B", 10, RED);
-    else drawText(px + 8, py + 4, num, "B", 10, RED);
+    drawText(
+      px - textWidth(num, "B", 10) / 2,
+      py + 4,
+      num,
+      "B",
+      10,
+      [255, 255, 255],
+    );
   }
   // Legend under the map.
   const legend = content.pins.map((p) => `${p.n} ${p.place}`).join("  ·  ");
-  drawText(MX, 308, legend, "R", 11, INK);
-  // Timeline entries.
-  let ty = 204;
+  drawText(MX, 274, legend, "R", 11, INK);
+  // Timeline: red vertical rule with a dot per entry.
+  vline(570, 186, 86, RED, 2);
+  let ty = 194;
   for (const e of content.timeline) {
-    drawText(576, ty, e.t, "B", 12, INK);
-    drawText(576 + textWidth(e.t + "  ", "B", 12), ty, e.x, "R", 12, INK);
-    ty += 20;
+    circle(571, ty - 4, 3, RED);
+    drawText(582, ty, e.t, "B", 12, INK);
+    drawText(582 + textWidth(e.t + "  ", "B", 12), ty, e.x, "R", 12, INK);
+    ty += 14;
   }
 
   // ---- hero row (featured 0..2)
-  const heroY = 320;
-  const heroH = 44;
+  drawText(MX, 292, "03 — TOP STORIES", "B", 13, RED);
+  const heroY = 300;
+  const heroH = 32;
   for (let i = 0; i < 3; i++) {
     const f = content.featured[i];
     const x = COLS_X[i];
@@ -728,13 +722,15 @@ function main(): void {
     chip(x, heroY, f.kicker, RED, [255, 255, 255]);
     const tagW = textWidth(f.tag, "B", 10) + 12;
     chip(x + COL_W - tagW, heroY, f.tag, INK, [255, 255, 255]);
-    wrapText(x, 392, 26, f.headline, "B", 26, INK, COL_W);
-    wrapText(x, 440, 16, f.text, "R", 14, INK, COL_W);
+    const hLines = wrapText(x, 360, 26, f.headline, "B", 26, INK, COL_W);
+    if (hLines !== 2) throw new Error(`hero ${i} headline wraps to ${hLines} lines`);
+    const tLines = wrapText(x, 406, 16, f.text, "R", 13, INK, COL_W);
+    if (tLines !== 1) throw new Error(`hero ${i} text wraps to ${tLines} lines`);
   }
 
   // ---- card row (featured 3..5)
-  const cardY = 472;
-  const cardH = 34;
+  const cardY = 418;
+  const cardH = 28;
   for (let i = 0; i < 3; i++) {
     const f = content.featured[3 + i];
     const x = COLS_X[i];
@@ -742,23 +738,34 @@ function main(): void {
     chip(x, cardY, f.kicker, RED, [255, 255, 255]);
     const tagW = textWidth(f.tag, "B", 10) + 12;
     chip(x + COL_W - tagW, cardY, f.tag, INK, [255, 255, 255]);
-    wrapText(x, 530, 18, f.headline, "B", 17, INK, COL_W);
-    wrapText(x, 568, 14, f.text, "R", 13, INK, COL_W);
+    const hLines = wrapText(x, 468, 20, f.headline, "B", 17, INK, COL_W);
+    if (hLines !== 1) throw new Error(`card ${i} headline wraps to ${hLines} lines`);
+    const tLines = wrapText(x, 486, 15, f.text, "R", 12, INK, COL_W);
+    if (tLines !== 1) throw new Error(`card ${i} text wraps to ${tLines} lines`);
   }
 
   // ---- briefs heading
-  drawText(MX, 604, "THE DAY, REGION BY REGION", "B", 13, RED);
+  hline(MX, 496, CW, INK, 1);
+  drawText(MX, 508, "04 — THE DAY, REGION BY REGION", "B", 13, RED);
   // Tag legend with coloured squares (red = REPORTED, amber = CLAIM).
   const repW = textWidth("REPORTED", "B", 11);
   const claimW = textWidth("CLAIM", "B", 11);
   let lx = 1000 - (8 + 4 + repW + 16 + 8 + 4 + claimW);
-  fillRect(lx, 595, 8, 8, RED);
-  drawText(lx + 12, 604, "REPORTED", "B", 11, MUTED);
+  fillRect(lx, 499, 8, 8, RED);
+  drawText(lx + 12, 508, "REPORTED", "B", 11, MUTED);
   lx += 12 + repW + 16;
-  fillRect(lx, 595, 8, 8, AMBER);
-  drawText(lx + 12, 604, "CLAIM", "B", 11, MUTED);
+  fillRect(lx, 499, 8, 8, AMBER);
+  drawText(lx + 12, 508, "CLAIM", "B", 11, MUTED);
 
-  // ---- briefs: group by region (first-appearance order), balance 3 columns.
+  // ---- briefs: TWO wide columns, 18px bold — the 300px gate.
+  // Font test (rendered at 300px): 12px = mush, 16px = weak, 18px = reads,
+  // 20px = clear. 18px in a 480px column fits every headline on one line.
+  // Region labels are INLINE: the first brief of each region carries a red
+  // "REGION · " prefix plus a short red tick above the group — no separate
+  // header lines, which is what buys the vertical room for 18px type.
+  const BRIEF_X = [24, 520];
+  const BRIEF_W = 480;
+  const BRIEF_LEAD = 19;
   const regions: { name: string; items: Brief[] }[] = [];
   for (const b of content.briefs) {
     let r = regions.find((g) => g.name === b.region);
@@ -771,71 +778,92 @@ function main(): void {
   interface Block {
     header: string;
     lines: Word[][];
-    height: number;
   }
   const blocks: Block[] = regions.map((r) => {
     const lines: Word[][] = [];
-    for (const b of r.items) {
-      const spans: Word[] = [
-        ...wordsOf(b.headline, "B", 12, INK),
-        { t: "·", s: "B" as Style, size: 11, c: RED, w: textWidth("·", "B", 11) },
-        {
-          t: b.tag,
+    r.items.forEach((b, bi) => {
+      const spans: Word[] = [];
+      if (bi === 0) {
+        spans.push({
+          t: r.name,
           s: "B" as Style,
-          size: 11,
-          c: b.tag === "CLAIM" ? AMBER : RED,
-          w: textWidth(b.tag, "B", 11),
-        },
-      ];
-      lines.push(...wrapWords(spans, 318));
-    }
-    // One line per brief (headlines were shortened to fit) + header line.
-    return { header: r.name, lines, height: 14 * (lines.length + 1) };
+          size: 18,
+          c: RED,
+          w: textWidth(r.name, "B", 18),
+        });
+        spans.push({
+          t: "·",
+          s: "B" as Style,
+          size: 18,
+          c: RED,
+          w: textWidth("·", "B", 18),
+        });
+      }
+      spans.push(...wordsOf(b.headline, "B", 18, INK));
+      spans.push({
+        t: "·",
+        s: "B" as Style,
+        size: 11,
+        c: RED,
+        w: textWidth("·", "B", 11),
+      });
+      spans.push({
+        t: b.tag,
+        s: "B" as Style,
+        size: 11,
+        c: b.tag === "CLAIM" ? AMBER : RED,
+        w: textWidth(b.tag, "B", 11),
+      });
+      const wrapped = wrapWords(spans, BRIEF_W);
+      if (wrapped.length !== 1) {
+        throw new Error(`brief wraps to ${wrapped.length} lines: ${b.headline}`);
+      }
+      lines.push(...wrapped);
+    });
+    return { header: r.name, lines };
   });
-  const colH = [0, 0, 0];
-  const colBlocks: Block[][] = [[], [], []];
+  const colH = [0, 0];
+  const colBlocks: Block[][] = [[], []];
   for (const b of blocks) {
     let ci = 0;
     if (colH[1] < colH[ci]) ci = 1;
-    if (colH[2] < colH[ci]) ci = 2;
     colBlocks[ci].push(b);
-    colH[ci] += b.height;
+    colH[ci] += b.lines.length * BRIEF_LEAD;
   }
   const maxColH = Math.max(...colH);
-  if (maxColH > 240) {
-    throw new Error(`briefs overflow: column heights ${colH.join(",")} > 240`);
+  if (maxColH > 361) {
+    throw new Error(`briefs overflow: column heights ${colH.join(",")} > 361`);
   }
-  const briefColsX = [24, 352, 680];
-  for (let ci = 0; ci < 3; ci++) {
-    let y = 622;
+  let briefsEnd = 526;
+  for (let ci = 0; ci < 2; ci++) {
+    let y = 526;
     for (const b of colBlocks[ci]) {
-      drawText(briefColsX[ci], y, b.header, "B", 11, RED);
-      y += 14;
       for (const ln of b.lines) {
-        let px = briefColsX[ci];
+        let px = BRIEF_X[ci];
         for (let k = 0; k < ln.length; k++) {
           drawText(px, y, ln[k].t, ln[k].s, ln[k].size, ln[k].c);
           px += ln[k].w + (k + 1 < ln.length ? textWidth(" ", ln[k].s, ln[k].size) : 0);
         }
-        y += 14;
+        y += BRIEF_LEAD;
       }
     }
+    briefsEnd = Math.max(briefsEnd, y);
   }
 
-  // ---- sports rows (full width)
-  let sy = 872;
+  // ---- sports rows (full width), flow from the briefs block
+  let sy = briefsEnd + 14;
   for (const s of content.sports) {
     drawText(MX, sy, s.header, "B", 11, RED);
-    drawText(MX, sy + 16, s.line, "R", 13, INK);
-    sy += 34;
+    drawText(MX, sy + 13, s.line, "R", 13, INK);
+    sy += 27;
   }
 
   // ---- date-check band
-  hline(MX, 936, CW, INK, 1);
-  drawText(MX, 952, content.datecheckHeading, "B", 11, RED);
+  hline(MX, sy + 8, CW, INK, 1);
+  drawText(MX, sy + 20, content.datecheckHeading, "B", 11, RED);
   drawText(
     1000 - textWidth(content.datecheckNote, "R", 11),
-    952,
+    sy + 20,
     content.datecheckNote,
     "R",
     11,
@@ -845,7 +873,7 @@ function main(): void {
   for (let i = 0; i < content.datecheck.length; i++) {
     const col = i < 2 ? 0 : 1;
     const row = i % 2;
-    const y = 970 + row * 14;
+    const y = sy + 33 + row * 12;
     const prefix = "NOT 3 DEC: ";
     drawText(dcCols[col], y, prefix, "B", 11, RED);
     drawText(
@@ -859,10 +887,13 @@ function main(): void {
   }
 
   // ---- footer
-  hline(MX, 994, CW, INK, 1);
+  const footRuleY = sy + 50;
+  hline(MX, footRuleY, CW, INK, 1);
+  const footY = footRuleY + 12;
+  if (footY > 1021) throw new Error(`footer overflows: baseline ${footY}`);
   drawTextCentered(
     512,
-    1012,
+    footY,
     `${content.sources}  —  ${content.footer}`,
     "R",
     11,
@@ -888,7 +919,7 @@ function main(): void {
   console.log(`sha256 ${sha}`);
   console.log(`size ${png.length} bytes (limit 1048576)`);
   console.log(`stories ${totalStories}, regions ${regionCount}`);
-  console.log(`column heights ${colH.join(",")} (limit 240)`);
+  console.log(`column heights ${colH.join(",")} (limit 361)`);
 }
 
 main();

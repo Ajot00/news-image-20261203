@@ -28,7 +28,7 @@ FONTS = {
 }
 
 # Sizes (px) used by the renderer. Must cover every size in main.ts.
-SIZES = [58, 46, 26, 17, 14, 13, 12, 11, 10, 9]
+SIZES = [58, 46, 26, 18, 17, 14, 13, 12, 11, 10, 9]
 
 
 def collect_chars():
